@@ -1,0 +1,1 @@
+{ "name": "Bla Bla Bla", "short_name": "Bla Bla Bla", "lang": "de", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#3140d6", "theme_color": "#3140d6", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }] }
