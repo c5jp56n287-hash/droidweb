@@ -19,16 +19,30 @@ const Game = (() => {
     s.plays = []; s.turn = 0; s.guess = {}; s.result = null; s.phase = 'intro';
   }
   const start = s => { if (s.phase === 'intro') s.phase = 'pass'; };
+  const together = s => { if (s.phase === 'intro') s.phase = 'collect'; };   // everyone has their own phone and picks at once
   const take = s => { if (s.phase === 'pass') s.phase = 'pick'; };
   // The phone goes back one step, e.g. when the wrong person tapped.
   const putBack = s => { if (s.phase === 'pick') s.phase = 'pass'; };
   const picker = s => others(s)[s.turn];
 
-  function play(s, cards, rnd) {
-    const p = picker(s), hand = s.players[p].hand;
-    if (s.phase !== 'pick' || cards.length !== need(s) || new Set(cards).size !== cards.length || !cards.every(c => hand.includes(c))) return false;
+  function lay(s, p, cards) {
+    const hand = s.players[p].hand;
+    if (cards.length !== need(s) || new Set(cards).size !== cards.length || !cards.every(c => hand.includes(c))) return false;
     s.players[p].hand = hand.filter(c => !cards.includes(c));
     s.plays.push({ p, cards });
+    return true;
+  }
+  function playAs(s, p, cards, rnd) {
+    if (s.phase !== 'collect' || p === s.judge || s.plays.some(x => x.p === p) || !lay(s, p, cards)) return false;
+    const order = others(s);
+    if (s.plays.length < order.length) return true;
+    s.plays.sort((a, b) => order.indexOf(a.p) - order.indexOf(b.p));
+    if (s.kind === 'self') { s.table = shuffle(s.plays.map(x => x.cards[0]), rnd); s.phase = 'assign'; }
+    else s.phase = 'table';
+    return true;
+  }
+  function play(s, cards, rnd) {
+    if (s.phase !== 'pick' || !lay(s, picker(s), cards)) return false;
     if (++s.turn < others(s).length) s.phase = 'pass';
     else if (s.kind === 'self') { s.table = shuffle(s.plays.map(x => x.cards[0]), rnd); s.phase = 'passJudge'; }
     else s.phase = 'table';
@@ -76,8 +90,23 @@ const Game = (() => {
     if (s.over) { s.phase = 'end'; return; }
     s.judge = (s.judge + 1) % s.players.length; s.round++; s.phase = 'dice'; s.kind = s.open = null;
   }
+  // Someone leaves: an unfinished round is taken back, their cards go under the pile.
+  function leave(s, p) {
+    if (!['result', 'end', 'dice'].includes(s.phase)) {
+      for (const x of s.plays) s.players[x.p].hand.push(...x.cards);
+      if (s.open !== null) s.deck.push(s.open);
+    }
+    const [gone] = s.players.splice(p, 1);
+    s.deck.push(...shuffle([...gone.hand, ...gone.won]));
+    if (s.phase === 'result') s.judge--;                        // the next in the circle takes over in any case
+    if (s.phase === 'result' ? p <= s.judge : p < s.judge) s.judge--;
+    s.judge = (s.judge + s.players.length + (s.phase === 'result' ? 1 : 0)) % s.players.length;
+    s.plays = []; s.table = []; s.guess = {}; s.result = s.open = s.kind = null; s.turn = 0;
+    if (s.phase === 'end') return;
+    if (s.players.length < 3) quit(s); else { s.phase = 'dice'; s.round++; }
+  }
   const quit = s => { s.over = 'quit'; s.phase = 'end'; };
   const winners = s => { const m = Math.max(...s.players.map(p => p.won.length)); return m ? s.players.map((p, i) => i).filter(i => s.players[i].won.length === m) : []; };
-  return { create, others, need, roll, start, take, putBack, picker, play, judgeTakes, award, assign, reveal, next, quit, winners, KINDS };
+  return { create, others, need, roll, start, together, playAs, leave, take, putBack, picker, play, judgeTakes, award, assign, reveal, next, quit, winners, KINDS };
 })();
 if (typeof module !== 'undefined') module.exports = Game;
