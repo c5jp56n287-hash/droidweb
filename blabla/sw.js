@@ -1,5 +1,5 @@
 // Newest version when online, saved copy when there is no (or only a very slow) network.
-const C = 'blabla-1', FILES = ['./', 'style.css', 'font.woff2', 'icons.js', 'cards.js', 'game.js', 'ui.js', 'manifest.webmanifest', 'icon.png'];
+const C = 'blabla-2', FILES = ['./', 'style.css', 'font.woff2', 'icons.js', 'cards.js', 'game.js', 'net.js', 'firebase/config.js', 'ui.js', 'manifest.webmanifest', 'icon.png'];
 addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('blabla-') && n !== C).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener('fetch', e => {

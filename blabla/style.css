@@ -127,3 +127,17 @@ dialog::backdrop{background:#10123acc}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 @media(max-height:600px){.who.big{width:84px;height:76px;font-size:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* several phones */
+#note{position:fixed;left:16px;right:16px;bottom:max(96px,calc(env(safe-area-inset-bottom) + 90px));z-index:5;margin:auto;max-width:460px;padding:14px 18px 11px;border-radius:22px;background:var(--ink);color:#fff;text-align:center;font-weight:600}
+.busy .go{opacity:.6}
+.hold{min-height:58px;display:grid;place-items:center;text-align:center;font-size:19px;font-weight:700;padding-top:4px}
+.code{font-size:clamp(46px,16vw,72px);font-weight:800;line-height:1;letter-spacing:.08em;margin-right:-.08em;color:var(--go);user-select:text;-webkit-user-select:text}
+.row.m{font-weight:700;font-size:19px}
+.row.m>span:not(.who):not(.old){flex:1;padding-top:4px;overflow:hidden;text-overflow:ellipsis}
+.row .free{flex:1;height:48px;border:2px dashed var(--soft);border-radius:25px;padding:12px 18px 0;font-weight:500;font-size:17px}
+#code{text-transform:uppercase;letter-spacing:.12em}
+.state{display:grid;gap:8px;width:100%;max-width:320px}
+.state div{display:flex;align-items:center;gap:10px;font-weight:700;text-align:left}
+.state span:nth-child(2){flex:1;padding-top:3px}
+#menu .row .x{width:auto;margin:0;flex:none}

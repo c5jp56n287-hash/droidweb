@@ -92,18 +92,20 @@ const Game = (() => {
   }
   // Someone leaves: an unfinished round is taken back, their cards go under the pile.
   function leave(s, p) {
-    if (!['result', 'end', 'dice'].includes(s.phase)) {
+    if (s.phase === 'end') return;                              // the final score stays as it is
+    if (!['result', 'dice'].includes(s.phase)) {
       for (const x of s.plays) s.players[x.p].hand.push(...x.cards);
       if (s.open !== null) s.deck.push(s.open);
     }
+    let judge = s.phase === 'result' ? s.judge + 1 : s.judge;   // the round goes on with the same judge, or the next one
+    judge %= s.players.length;
+    if (judge === p) judge = (p + 1) % s.players.length;
     const [gone] = s.players.splice(p, 1);
+    s.judge = judge > p ? judge - 1 : judge;
     s.deck.push(...shuffle([...gone.hand, ...gone.won]));
-    if (s.phase === 'result') s.judge--;                        // the next in the circle takes over in any case
-    if (s.phase === 'result' ? p <= s.judge : p < s.judge) s.judge--;
-    s.judge = (s.judge + s.players.length + (s.phase === 'result' ? 1 : 0)) % s.players.length;
     s.plays = []; s.table = []; s.guess = {}; s.result = s.open = s.kind = null; s.turn = 0;
-    if (s.phase === 'end') return;
-    if (s.players.length < 3) quit(s); else { s.phase = 'dice'; s.round++; }
+    if (s.over) s.phase = 'end';
+    else if (s.players.length < 3) quit(s); else { s.phase = 'dice'; s.round++; }
   }
   const quit = s => { s.over = 'quit'; s.phase = 'end'; };
   const winners = s => { const m = Math.max(...s.players.map(p => p.won.length)); return m ? s.players.map((p, i) => i).filter(i => s.players[i].won.length === m) : []; };

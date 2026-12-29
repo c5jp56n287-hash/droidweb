@@ -37,4 +37,28 @@ for (let n = 0; n < 3000; n++) {
   }
   ends[s.over] = (ends[s.over] || 0) + 1; assert(G.winners(s).length);
 }
-console.log('OK', ends, kinds);
+// Everyone on their own phone, and people leaving at any moment.
+let left = 0;
+for (let n = 0; n < 2000; n++) {
+  const s = G.create({ names: [...'ABCDE'].slice(0, 3 + n % 3), judge: 0, goal: { type: 'points', value: 6 }, storyPoints: 2, cards: CARDS.length });
+  const check = () => {
+    const all = [...s.deck, ...s.players.flatMap(p => [...p.hand, ...p.won])];
+    if (['collect', 'assign', 'table'].includes(s.phase)) { all.push(...s.plays.flatMap(p => p.cards)); if (s.open !== null) all.push(s.open); }
+    assert.equal(new Set(all).size, CARDS.length); assert.equal(all.length, CARDS.length); assert(s.judge >= 0 && s.judge < s.players.length);
+  };
+  while (s.phase !== 'end') {
+    if (Math.random() < .03) {
+      const p = Math.floor(Math.random() * s.players.length), name = i => s.players[i].name, count = s.players.length, from = s.phase === 'result' ? (s.judge + 1) % count : s.judge, want = name(from === p ? (p + 1) % count : from);
+      G.leave(s, p); left++; assert.equal(name(s.judge), want); if (s.phase !== 'end') { assert.equal(s.phase, 'dice'); s.players.forEach(p => assert.equal(p.hand.length, 5)); }
+    } else if (s.phase === 'dice') { G.roll(s); G.together(s); }
+    else if (s.phase === 'collect') {
+      assert(!G.playAs(s, s.judge, s.players[s.judge].hand.slice(0, G.need(s))));
+      const p = pick(G.others(s).filter(i => !s.plays.some(x => x.p === i)));
+      assert(G.playAs(s, p, s.players[p].hand.slice(0, G.need(s))));
+    } else if (s.phase === 'table') { assert.deepEqual(s.plays.map(x => x.p), G.others(s)); G.award(s, pick(G.others(s))); }
+    else if (s.phase === 'assign') { const o = G.others(s); s.table.forEach((c, i) => G.assign(s, c, o[i])); assert(G.reveal(s)); }
+    else G.next(s);
+    check();
+  }
+}
+console.log('OK', ends, kinds, left + 'x jemand gegangen');
